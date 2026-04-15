@@ -1,5 +1,7 @@
 namespace DocumentSummarizer.Application.Interfaces;
 
+public record LlmResponse(string SummaryText, double ConfidenceScore, int CompletionTokens);
+
 /// <summary>
 /// Pluggable contract for any LLM provider (real or mock).
 /// Infrastructure layer owns all concrete implementations;
@@ -17,7 +19,7 @@ public interface ILlmProvider
     /// <exception cref="Application.Exceptions.LlmProviderException">
     /// Thrown when the provider call fails for any reason (network, auth, quota).
     /// </exception>
-    Task<string> SummarizeAsync(
+    Task<LlmResponse> SummarizeAsync(
         string text,
         int maxSummaryLength,
         CancellationToken cancellationToken = default);

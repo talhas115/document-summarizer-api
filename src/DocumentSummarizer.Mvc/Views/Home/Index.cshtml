@@ -1,0 +1,291 @@
+@model DocumentSummarizer.Mvc.Models.SummaryViewModel
+
+@{
+    ViewData["Title"] = "AI Document Summarizer";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --container-bg: rgba(30, 41, 59, 0.7);
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #8b5cf6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.15) 0px, transparent 50%);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .glass-panel {
+            background: var(--container-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 1.5rem;
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 800px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #60a5fa, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+        }
+
+        p.subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        textarea, input[type="file"], input[type="number"] {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            color: var(--text-main);
+            font-family: inherit;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+
+        textarea:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            padding: 1rem;
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #fff;
+            background: linear-gradient(to right, var(--primary), var(--accent));
+            border: none;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            display: none;
+            width: 1.5rem;
+            height: 1.5rem;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 0.5rem;
+        }
+
+        @@keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @@keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-container {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: rgba(15, 23, 42, 0.8);
+            border-radius: 0.75rem;
+            border-left: 4px solid var(--primary);
+            animation: fadeIn 0.5s ease;
+        }
+
+        .result-fallback { border-left-color: var(--warning); }
+        .result-error { border-left-color: var(--error); }
+
+        .score-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            margin-bottom: 1rem;
+        }
+        
+        .score-low {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+        }
+
+        .file-upload-wrapper {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+        
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            margin: 1.5rem 0;
+            color: var(--text-muted);
+        }
+        
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .divider:not(:empty)::before { margin-right: 1rem; }
+        .divider:not(:empty)::after { margin-left: 1rem; }
+
+        .error-msg {
+            color: var(--error);
+            background: rgba(239, 68, 68, 0.1);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="glass-panel">
+        <h1>AI Summarizer AI</h1>
+        <p class="subtitle">Extract the essence of any document instantly</p>
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="error-msg">@Model.ErrorMessage</div>
+        }
+
+        <form asp-action="Summarize" asp-controller="Home" method="post" enctype="multipart/form-data" id="summaryForm">
+            
+            <div class="form-group">
+                <label for="RawText">Paste Text</label>
+                <textarea id="RawText" asp-for="RawText" rows="6" placeholder="Enter the text you want to summarize..."></textarea>
+            </div>
+
+            <div class="divider">OR</div>
+
+            <div class="form-group file-upload-wrapper">
+                <label for="File">Upload Document (TXT/MD)</label>
+                <input type="file" id="File" asp-for="File" accept=".txt,.md" />
+            </div>
+
+            <div class="form-group">
+                <label for="MaxSummaryLength">Max Summary Length (Chars)</label>
+                <input type="number" id="MaxSummaryLength" asp-for="MaxSummaryLength" min="50" max="2000" />
+            </div>
+
+            <button type="submit" class="btn" id="submitBtn">
+                <div class="spinner" id="spinner"></div>
+                Summarize Document
+            </button>
+        </form>
+
+        @if (!string.IsNullOrEmpty(Model.Summary))
+        {
+            <div class="result-container @(Model.IsGracefulFallback == true ? "result-fallback" : "")">
+                @if (Model.ConfidenceScore.HasValue)
+                {
+                    <div class="score-badge @(Model.ConfidenceScore < 0.8 ? "score-low" : "")">
+                        AI Confidence: @(Math.Round(Model.ConfidenceScore.Value * 100))%
+                    </div>
+                }
+                @if (Model.IsGracefulFallback == true)
+                {
+                    <div style="color: var(--warning); margin-bottom: 0.5rem; font-weight: 600;">
+                        ⚠️ Fallback Mode Activated
+                    </div>
+                }
+                <div style="line-height: 1.6; font-size: 1.05rem;">
+                    @Model.Summary
+                </div>
+            </div>
+        }
+    </div>
+
+    <script>
+        document.getElementById('summaryForm').addEventListener('submit', function() {
+            var btn = document.getElementById('submitBtn');
+            var spinner = document.getElementById('spinner');
+            
+            // Basic validation
+            var text = document.getElementById('RawText').value;
+            var file = document.getElementById('File').value;
+            
+            if (!text && !file) {
+                alert('Please enter text or upload a file.');
+                event.preventDefault();
+                return;
+            }
+
+            btn.disabled = true;
+            btn.style.opacity = '0.7';
+            spinner.style.display = 'inline-block';
+            btn.childNodes[2].textContent = ' Processing...'; // update text node
+        });
+    </script>
+</body>
+</html>

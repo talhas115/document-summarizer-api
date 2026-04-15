@@ -28,5 +28,7 @@ public sealed record SummarizeDocumentResponse
     /// </summary>
     public bool IsGracefulFallback { get; init; }
 
+    public double ConfidenceScore { get; init; }
+
     public DateTime GeneratedAtUtc { get; init; }
 }

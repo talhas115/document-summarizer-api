@@ -100,13 +100,13 @@ internal sealed class DocumentSummarizerService : IDocumentSummarizerService
                 "Calling LLM provider for DocumentId={DocumentId}, MaxLength={MaxLength}.",
                 document.Id, maxLength);
 
-            var rawSummary = await _llmProvider.SummarizeAsync(
+            var llmResponse = await _llmProvider.SummarizeAsync(
                 content.Value, maxLength, cts.Token);
 
             // ── 7. Validate LLM output ──
-            ValidateSummaryOutput(rawSummary, content.Value);
+            ValidateSummaryOutput(llmResponse.SummaryText, content.Value);
 
-            summaryResult = SummaryResult.CreateSuccess(document.Id, rawSummary);
+            summaryResult = SummaryResult.CreateSuccess(document.Id, llmResponse.SummaryText, llmResponse.ConfidenceScore);
             _logger.LogInformation(
                 "Summarization succeeded for DocumentId={DocumentId}.", document.Id);
         }
@@ -115,19 +115,22 @@ internal sealed class DocumentSummarizerService : IDocumentSummarizerService
             _logger.LogError(
                 "LLM call timed out after {Seconds}s for DocumentId={DocumentId}.",
                 _options.TimeoutSeconds, document.Id);
-            summaryResult = SummaryResult.CreateFallback(document.Id, FallbackMessage);
+            summaryResult = SummaryResult.CreateFallback(document.Id, FallbackMessage, 0.0);
         }
         catch (LlmProviderException ex)
         {
-            _logger.LogError(ex,
-                "LLM provider returned an error for DocumentId={DocumentId}.", document.Id);
-            summaryResult = SummaryResult.CreateFallback(document.Id, FallbackMessage);
+            _logger.LogWarning(ex,
+                "LLM provider failed for DocumentId={DocumentId}. Returning graceful fallback.",
+                document.Id);
+
+            summaryResult = SummaryResult.CreateFallback(
+                document.Id, "Warning: Automatic summarization is currently degraded. Please try again later.", 0.0);
         }
         catch (InvalidSummaryResponseException ex)
         {
             _logger.LogError(ex,
                 "LLM output failed validation for DocumentId={DocumentId}.", document.Id);
-            summaryResult = SummaryResult.CreateFallback(document.Id, FallbackMessage);
+            summaryResult = SummaryResult.CreateFallback(document.Id, FallbackMessage, 0.0);
         }
 
         // ── 8. Cache valid results only (do not cache fallbacks) ──
@@ -191,6 +194,7 @@ internal sealed class DocumentSummarizerService : IDocumentSummarizerService
             SummaryId = result.Id,
             Summary = result.SummaryText,
             IsGracefulFallback = result.IsGracefulFallback,
+            ConfidenceScore = result.ConfidenceScore,
             GeneratedAtUtc = result.GeneratedAtUtc
         };
 }

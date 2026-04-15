@@ -40,7 +40,7 @@ internal sealed class OpenAiLlmProvider : ILlmProvider
     }
 
     /// <inheritdoc />
-    public async Task<string> SummarizeAsync(
+    public async Task<LlmResponse> SummarizeAsync(
         string text,
         int maxSummaryLength,
         CancellationToken cancellationToken = default)
@@ -53,7 +53,7 @@ internal sealed class OpenAiLlmProvider : ILlmProvider
                 new
                 {
                     role = "system",
-                    content = $"You are a concise summarizer. Respond with a summary of at most {maxSummaryLength} characters."
+                    content = "Summarize concisely."
                 },
                 new { role = "user", content = text }
             },
@@ -98,7 +98,12 @@ internal sealed class OpenAiLlmProvider : ILlmProvider
         if (string.IsNullOrWhiteSpace(content))
             throw new LlmProviderException("OpenAI returned an empty content field.");
 
-        return content.Trim();
+        var completionTokens = result?.Usage?.CompletionTokens ?? EstimateTokens(content.Length);
+
+        // Simulated confidence based on usage context or API metrics (1.0 for success)
+        double confidence = 1.0; 
+
+        return new LlmResponse(content.Trim(), confidence, completionTokens);
     }
 
     // Rough approximation: 1 token ≈ 4 chars for English text
@@ -109,6 +114,7 @@ internal sealed class OpenAiLlmProvider : ILlmProvider
     private sealed class OpenAiCompletionResponse
     {
         public List<Choice>? Choices { get; init; }
+        public UsageInfo? Usage { get; init; }
     }
     private sealed class Choice
     {
@@ -117,6 +123,10 @@ internal sealed class OpenAiLlmProvider : ILlmProvider
     private sealed class Message
     {
         public string? Content { get; init; }
+    }
+    private sealed class UsageInfo
+    {
+        public int CompletionTokens { get; init; }
     }
 }
 

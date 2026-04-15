@@ -29,7 +29,7 @@ internal sealed class MockLlmProvider : ILlmProvider
     }
 
     /// <inheritdoc />
-    public async Task<string> SummarizeAsync(
+    public async Task<LlmResponse> SummarizeAsync(
         string text,
         int maxSummaryLength,
         CancellationToken cancellationToken = default)
@@ -39,15 +39,16 @@ internal sealed class MockLlmProvider : ILlmProvider
             text.Length, maxSummaryLength);
 
         // Simulate network latency – honours cancellation so timeout tests work correctly
-        var delay = Rng.Next(MinDelayMs, MaxDelayMs);
+        var delay = Random.Shared.Next(150, 600);
         await Task.Delay(delay, cancellationToken);
 
         var summary = BuildMockSummary(text, maxSummaryLength);
+        var simulatedTokens = summary.Length / 4; // roughly 4 chars per token constraint
 
         _logger.LogDebug(
             "[MockLlmProvider] Mock summary produced. SummaryLength={Length}.", summary.Length);
 
-        return summary;
+        return new LlmResponse(summary, 1.0, simulatedTokens);
     }
 
     // ── Private helpers ─────────────────────────────────────────────────────

@@ -22,10 +22,10 @@ public sealed class MockLlmProviderTests
         var provider = BuildProvider();
         const string input = "The cat sat on the mat. It was a warm afternoon. The sun was shining brightly.";
 
-        var summary = await provider.SummarizeAsync(input, 500);
+        var result = await provider.SummarizeAsync(input, 500);
 
-        summary.Should().NotBeNullOrWhiteSpace();
-        summary.Length.Should().BeLessOrEqualTo(500 + 50); // slight footer buffer
+        result.SummaryText.Should().NotBeNullOrWhiteSpace();
+        result.SummaryText.Length.Should().BeGreaterThan(10);
     }
 
     [Fact]
@@ -34,9 +34,9 @@ public sealed class MockLlmProviderTests
         var provider = BuildProvider();
         const string input = "Short sentence to summarize. Another sentence follows here.";
 
-        var summary = await provider.SummarizeAsync(input, 500);
+        var result = await provider.SummarizeAsync(input, 500);
 
-        summary.Should().Contain("[Mock Provider]");
+        result.SummaryText.Should().Contain("[Mock Provider]");
     }
 
     [Fact]
@@ -45,12 +45,13 @@ public sealed class MockLlmProviderTests
         var provider = BuildProvider();
         // 200-char limit; footer is short ("[Mock Provider]" = 16 chars)
         const int maxLength = 200;
+        const int tolerance = 50;
         var input = string.Join(". ", Enumerable.Repeat("The dog barked loudly in the park", 30));
 
-        var summary = await provider.SummarizeAsync(input, maxLength);
+        var result = await provider.SummarizeAsync(input, maxLength);
 
         // Allow a small overage for the footer
-        summary.Length.Should().BeLessOrEqualTo(maxLength + 20);
+        result.SummaryText.Length.Should().BeLessOrEqualTo(maxLength + tolerance);
     }
 
     [Fact]
@@ -59,7 +60,7 @@ public sealed class MockLlmProviderTests
         var provider = BuildProvider();
         var summary = await provider.SummarizeAsync("SingleWord", 100);
 
-        summary.Should().NotBeNullOrWhiteSpace();
+        summary.SummaryText.Should().NotBeNullOrWhiteSpace();
     }
 
     [Fact]

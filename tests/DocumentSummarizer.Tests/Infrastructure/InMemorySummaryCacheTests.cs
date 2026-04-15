@@ -11,8 +11,9 @@ public sealed class InMemorySummaryCacheTests
 {
     private static InMemorySummaryCache BuildCache(int ttlMinutes = 60)
     {
-        var opts = Options.Create(new SummarizerOptions { CacheTtlMinutes = ttlMinutes });
-        return new InMemorySummaryCache(opts);
+        var options = Options.Create(new SummarizerOptions { CacheTtlMinutes = ttlMinutes });
+        var memoryCache = new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions());
+        return new InMemorySummaryCache(memoryCache, options);
     }
 
     [Fact]

@@ -56,7 +56,7 @@ public sealed class DocumentSummarizerServiceTests
                   .ReturnsAsync((SummaryResult?)null);
 
         _providerMock.Setup(p => p.SummarizeAsync(input, 500, It.IsAny<CancellationToken>()))
-                     .ReturnsAsync(expectedSummary);
+                     .ReturnsAsync(new LlmResponse(expectedSummary, 1.0, 10));
 
         _cacheMock.Setup(c => c.SetAsync(It.IsAny<string>(), It.IsAny<SummaryResult>(), It.IsAny<CancellationToken>()))
                   .Returns(Task.CompletedTask);
@@ -83,7 +83,7 @@ public sealed class DocumentSummarizerServiceTests
         _cacheMock.Setup(c => c.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
                   .ReturnsAsync((SummaryResult?)null);
         _providerMock.Setup(p => p.SummarizeAsync(fileText, 500, It.IsAny<CancellationToken>()))
-                     .ReturnsAsync(summary);
+                     .ReturnsAsync(new LlmResponse(summary, 1.0, 10));
         _cacheMock.Setup(c => c.SetAsync(It.IsAny<string>(), It.IsAny<SummaryResult>(), It.IsAny<CancellationToken>()))
                   .Returns(Task.CompletedTask);
 
@@ -106,7 +106,7 @@ public sealed class DocumentSummarizerServiceTests
 
         // Provider must be called with rawText, NOT fileContent
         _providerMock.Setup(p => p.SummarizeAsync(rawText, 500, It.IsAny<CancellationToken>()))
-                     .ReturnsAsync(summary);
+                     .ReturnsAsync(new LlmResponse(summary, 1.0, 10));
         _cacheMock.Setup(c => c.SetAsync(It.IsAny<string>(), It.IsAny<SummaryResult>(), It.IsAny<CancellationToken>()))
                   .Returns(Task.CompletedTask);
 
@@ -203,7 +203,7 @@ public sealed class DocumentSummarizerServiceTests
                 It.Is<string>(s => s.Length <= 50_000),
                 500,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(summary);
+            .ReturnsAsync(new LlmResponse(summary, 1.0, 10));
 
         _cacheMock.Setup(c => c.SetAsync(It.IsAny<string>(), It.IsAny<SummaryResult>(), It.IsAny<CancellationToken>()))
                   .Returns(Task.CompletedTask);
@@ -274,7 +274,7 @@ public sealed class DocumentSummarizerServiceTests
                   .ReturnsAsync((SummaryResult?)null);
 
         _providerMock.Setup(p => p.SummarizeAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-                     .ReturnsAsync(string.Empty); // invalid – triggers output validation
+                     .ReturnsAsync(new LlmResponse(string.Empty, 1.0, 10)); // invalid – triggers output validation
 
         var svc = BuildService();
         var result = await svc.SummarizeAsync(new SummarizeDocumentRequest { RawText = input });
@@ -292,7 +292,7 @@ public sealed class DocumentSummarizerServiceTests
 
         // Return a 3-char summary that is below MinAbsoluteSummaryLength (20)
         _providerMock.Setup(p => p.SummarizeAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-                     .ReturnsAsync("Hi.");
+                     .ReturnsAsync(new LlmResponse("Hi.", 1.0, 10));
 
         var svc = BuildService();
         var result = await svc.SummarizeAsync(new SummarizeDocumentRequest { RawText = input });
@@ -311,7 +311,7 @@ public sealed class DocumentSummarizerServiceTests
         // >5% non-printable characters = corrupt
         var corrupt = new string('\x01', 50) + "valid text";
         _providerMock.Setup(p => p.SummarizeAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-                     .ReturnsAsync(corrupt);
+                     .ReturnsAsync(new LlmResponse(corrupt, 1.0, 10));
 
         var svc = BuildService();
         var result = await svc.SummarizeAsync(new SummarizeDocumentRequest { RawText = input });
@@ -332,7 +332,7 @@ public sealed class DocumentSummarizerServiceTests
 
         // Caller requests 9999 but config max is 500 → clamped to 500
         _providerMock.Setup(p => p.SummarizeAsync(input, 500, It.IsAny<CancellationToken>()))
-                     .ReturnsAsync(summary);
+                     .ReturnsAsync(new LlmResponse(summary, 1.0, 10));
 
         _cacheMock.Setup(c => c.SetAsync(It.IsAny<string>(), It.IsAny<SummaryResult>(), It.IsAny<CancellationToken>()))
                   .Returns(Task.CompletedTask);

@@ -11,6 +11,8 @@ builder.Logging
     .AddDebug();
 
 // ── Services ──────────────────────────────────────────────────────────────────
+builder.Services.AddResponseCaching();
+
 builder.Services
     .AddApplicationServices(builder.Configuration)
     .AddInfrastructureServices(builder.Configuration);
@@ -69,6 +71,7 @@ app.UseExceptionHandler(errApp =>
 });
 
 app.UseHttpsRedirection();
+app.UseResponseCaching();
 app.MapControllers();
 
 app.Run();
