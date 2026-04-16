@@ -41,12 +41,12 @@ public class HomeController : Controller
                 content.Add(fileContent, "file", model.File.FileName);
                 content.Add(new StringContent(model.MaxSummaryLength.ToString()), "maxSummaryLength");
 
-                response = await _httpClient.PostAsync("/api/summarizer/file", content, cancellationToken);
+                response = await _httpClient.PostAsync("/api/summarizer/SummarizeFile", content, cancellationToken);
             }
             else
             {
                 var payload = new { rawText = model.RawText, maxSummaryLength = model.MaxSummaryLength };
-                response = await _httpClient.PostAsJsonAsync("/api/summarizer/text", payload, cancellationToken);
+                response = await _httpClient.PostAsJsonAsync("/api/summarizer/Summarize", payload, cancellationToken);
             }
 
             if (response.IsSuccessStatusCode)
